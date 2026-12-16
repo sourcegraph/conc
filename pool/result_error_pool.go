@@ -33,10 +33,9 @@ func (p *ResultErrorPool[T]) Go(f func() (T, error)) {
 // Wait cleans up any spawned goroutines, propagating any panics and
 // returning the results and any errors from tasks.
 func (p *ResultErrorPool[T]) Wait() ([]T, error) {
+	defer func() { p.agg = resultAggregator[T]{} }()
 	err := p.errorPool.Wait()
-	results := p.agg.collect(p.collectErrored)
-	p.agg = resultAggregator[T]{} // reset for reuse
-	return results, err
+	return p.agg.collect(p.collectErrored), err
 }
 
 // WithCollectErrored configures the pool to still collect the result of a task

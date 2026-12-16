@@ -39,10 +39,9 @@ func (p *ResultPool[T]) Go(f func() T) {
 // Wait cleans up all spawned goroutines, propagating any panics, and returning
 // a slice of results from tasks that did not panic.
 func (p *ResultPool[T]) Wait() []T {
+	defer func() { p.agg = resultAggregator[T]{} }()
 	p.pool.Wait()
-	results := p.agg.collect(true)
-	p.agg = resultAggregator[T]{} // reset for reuse
-	return results
+	return p.agg.collect(true)
 }
 
 // MaxGoroutines returns the maximum size of the pool.
