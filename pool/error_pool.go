@@ -33,10 +33,10 @@ func (p *ErrorPool) Go(f func() error) {
 // Wait cleans up any spawned goroutines, propagating any panics and
 // returning any errors from tasks.
 func (p *ErrorPool) Wait() error {
+	defer func() { p.errs = nil }()
 	p.pool.Wait()
 
 	errs := p.errs
-	p.errs = nil // reset errs
 
 	if len(errs) == 0 {
 		return nil
