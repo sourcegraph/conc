@@ -61,8 +61,25 @@ are spawned in a `WaitGroup` with `(*WaitGroup).Go()`, and
 `(*WaitGroup).Wait()` should always be called before the `WaitGroup` goes out
 of scope.
 
-In some cases, you might want a spawned goroutine to outlast the scope of the
-caller. In that case, you could pass a `WaitGroup` into the spawning function.
+If you already have a function that does the work, pass it directly to
+`Go`. The function itself doesn't need to know about the `WaitGroup`.
+
+```go
+func main() {
+    var wg conc.WaitGroup
+    defer wg.Wait()
+
+    wg.Go(startTheThing)
+}
+
+func startTheThing() {
+    ...
+}
+```
+
+If `startTheThing` launches a goroutine and returns before it finishes,
+pass the caller's `WaitGroup` to `startTheThing`. This lets the caller
+wait for the work to finish.
 
 ```go
 func main() {
