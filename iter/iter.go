@@ -21,6 +21,7 @@ type Iterator[T any] struct {
 	// to use on this Iterator's methods.
 	//
 	// If unset, MaxGoroutines defaults to runtime.GOMAXPROCS(0).
+	// It panics if MaxGoroutines is negative.
 	MaxGoroutines int
 }
 
@@ -57,6 +58,9 @@ func ForEachIdx[T any](input []T, f func(int, *T)) { Iterator[T]{}.ForEachIdx(in
 // ForEachIdx is the same as ForEach except it also provides the
 // index of the element to the callback.
 func (iter Iterator[T]) ForEachIdx(input []T, f func(int, *T)) {
+	if iter.MaxGoroutines < 0 {
+		panic("max goroutines must be greater than zero")
+	}
 	if iter.MaxGoroutines == 0 {
 		// iter is a value receiver and is hence safe to mutate
 		iter.MaxGoroutines = defaultMaxGoroutines()
