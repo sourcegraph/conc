@@ -42,6 +42,17 @@ func TestIterator(t *testing.T) {
 		require.Equal(t, iterator.MaxGoroutines, 999)
 	})
 
+	t.Run("panics on negative MaxGoroutines", func(t *testing.T) {
+		t.Parallel()
+
+		iterator := iter.Iterator[int]{MaxGoroutines: -1}
+		require.PanicsWithValue(t,
+			"max goroutines must be greater than zero",
+			func() {
+				iterator.ForEach([]int{1, 2, 3}, func(v *int) {})
+			})
+	})
+
 	t.Run("allows more than defaultMaxGoroutines() concurrent tasks", func(t *testing.T) {
 		t.Parallel()
 
