@@ -132,4 +132,19 @@ func TestErrorPool(t *testing.T) {
 		require.ErrorIs(t, wait2, err2)
 		require.NotErrorIs(t, wait1, err2)
 	})
+
+	t.Run("wait error unwraps to all returned errors", func(t *testing.T) {
+		t.Parallel()
+		g := pool.New().WithErrors()
+		g.Go(func() error { return err1 })
+		g.Go(func() error { return nil })
+		g.Go(func() error { return err2 })
+		err := g.Wait()
+		require.ErrorIs(t, err, err1)
+		require.ErrorIs(t, err, err2)
+
+		multi, ok := err.(interface{ Unwrap() []error })
+		require.True(t, ok, "expected error to implement Unwrap() []error, got %T", err)
+		require.ElementsMatch(t, []error{err1, err2}, multi.Unwrap())
+	})
 }

@@ -35,16 +35,18 @@ func (p *ErrorPool) Go(f func() error) {
 func (p *ErrorPool) Wait() error {
 	p.pool.Wait()
 
+	p.mu.Lock()
 	errs := p.errs
 	p.errs = nil // reset errs
+	p.mu.Unlock()
 
 	if len(errs) == 0 {
 		return nil
-	} else if p.onlyFirstError {
-		return errs[0]
-	} else {
-		return errors.Join(errs...)
 	}
+	if p.onlyFirstError {
+		return errs[0]
+	}
+	return errors.Join(errs...)
 }
 
 // WithContext converts the pool to a ContextPool for tasks that should
@@ -94,7 +96,13 @@ func (p *ErrorPool) panicIfInitialized() {
 func (p *ErrorPool) addErr(err error) {
 	if err != nil {
 		p.mu.Lock()
-		p.errs = append(p.errs, err)
+		if p.onlyFirstError {
+			if len(p.errs) == 0 {
+				p.errs = append(p.errs, err)
+			}
+		} else {
+			p.errs = append(p.errs, err)
+		}
 		p.mu.Unlock()
 	}
 }
